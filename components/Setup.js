@@ -104,6 +104,7 @@ export default function Setup({ players, onStart, back, me, playerColors, initia
   const [shanghaiMode, setShanghaiMode] = useState("beginner");
   const [gotchaTarget, setGotchaTarget] = useState(301);
   const [killerLives, setKillerLives] = useState(3);
+  const [killerHits, setKillerHits] = useState("three");
   const [checkoutCount, setCheckoutCount] = useState([5, 10, 20].includes(cfg.count) ? cfg.count : 10);
   const [scoringTarget, setScoringTarget] = useState(SCORING_TARGETS.includes(cfg.target) ? cfg.target : 20);
   const [scoringTurns, setScoringTurns] = useState(SCORING_TURNS.includes(cfg.turns) ? cfg.turns : 10);
@@ -141,7 +142,7 @@ export default function Setup({ players, onStart, back, me, playerColors, initia
     else if (gameType === "cricket") config = { variant };
     else if (gameType === "shanghai") config = { mode: shanghaiMode };
     else if (gameType === "gotcha") config = { targetScore: gotchaTarget };
-    else if (gameType === "killer") config = { numbers: assignKillerNumbers(selected), lives: killerLives };
+    else if (gameType === "killer") config = { numbers: assignKillerNumbers(selected), lives: killerLives, hits: killerHits };
     else if (gameType === "checkoutDrill") config = { count: checkoutCount };
     else if (gameType === "scoringDrill") config = { target: scoringTarget, turns: scoringTurns };
     onStart({
@@ -278,7 +279,7 @@ export default function Setup({ players, onStart, back, me, playerColors, initia
           </p>
         )}
 
-        {gameType === "killer" && <KillerOptions lives={killerLives} setLives={setKillerLives} />}
+        {gameType === "killer" && <KillerOptions lives={killerLives} setLives={setKillerLives} hits={killerHits} setHits={setKillerHits} />}
 
         {gameType === "shanghai" && (
           <div className="mt-12">

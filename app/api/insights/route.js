@@ -98,6 +98,7 @@ function buildPersonalPrompt(summary, question, history, { tools = false, style 
     "`trends.byMonth` and `trends.byWeek` are period tables (3-dart average, first-9, checkout %, win %, MPR, tons). " +
     "`series` holds the same trends as named point lists {x, y, date, label, n} where n is the sample size. " +
     "`careers` has career numbers for EVERY game mode the player has played (x01, cricket, baseball, aroundTheClock, killer, shanghai, halveit, gotcha, tictactoe and the drills bobs27, checkoutDrill, scoringDrill), each with a `coverage` block saying how many games had full dart logs. " +
+    "Killer has two rule sets: three (three hits on your own number make you a killer, a triple counting as three) and doubles (one double does). Its career splits by them in `byRule`, and each recent game says which in `killerRules`; never compare darts to become a killer across rule sets. " +
     "`achievements` lists the badges the player has earned (with dates) and the badges closest to unlocking with their progress; mention a fresh badge or a close one when it fits. " +
     "`headToHead` is the full record against each opponent (see `definitions.headToHead`): overall and per game mode in `byGameType`, the streak and the last five meetings. " +
     "Match an opponent the player names case-insensitively against `headToHead[].opponent` or `.handle` (and `roster` for names and @handles); a first name or @handle is enough. " +

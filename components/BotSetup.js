@@ -30,6 +30,7 @@ export default function BotSetup({ me, ladder, initial = null, onStart, back }) 
   const [legs, setLegs] = useState(1);
   const [variant, setVariant] = useState("standard");
   const [killerLives, setKillerLives] = useState(3);
+  const [killerHits, setKillerHits] = useState("three");
   const [meFirst, setMeFirst] = useState(true);
   // "Play Magpie" right after the win that unlocked her can arrive before
   // the saved game refreshes the ladder: select her once she opens, unless
@@ -52,7 +53,7 @@ export default function BotSetup({ me, ladder, initial = null, onStart, back }) 
     if (gameType === "x01") config = { startScore, doubleOut, legs };
     else if (gameType === "cricket") config = { variant };
     const players = meFirst ? [me, bot.id] : [bot.id, me];
-    if (gameType === "killer") config = { numbers: assignKillerNumbers(players), lives: killerLives };
+    if (gameType === "killer") config = { numbers: assignKillerNumbers(players), lives: killerLives, hits: killerHits };
     config.bot = { id: bot.id, level: bot.level };
     onStart({
       id: newGameId(),
@@ -140,7 +141,7 @@ export default function BotSetup({ me, ladder, initial = null, onStart, back }) 
         {gameType === "x01" && <X01Options startScore={startScore} setStartScore={setStartScore} doubleOut={doubleOut} setDoubleOut={setDoubleOut} legs={legs} setLegs={setLegs} />}
         {gameType === "cricket" && <CricketOptions variant={variant} setVariant={setVariant} />}
         {gameType === "baseball" && <BaseballNote />}
-        {gameType === "killer" && <KillerOptions lives={killerLives} setLives={setKillerLives} />}
+        {gameType === "killer" && <KillerOptions lives={killerLives} setLives={setKillerLives} hits={killerHits} setHits={setKillerHits} />}
 
         <div className="tag" style={{ marginTop: 14, marginBottom: 6 }}>Throws First</div>
         <div className="row">

@@ -330,7 +330,7 @@ legacy keys only and the stats engine replays what it can):
 | cricket | `marks`, `rounds`, `roundMarks[]`, `mpr`, `pointsScored` | misses in `darts[]`, per-dart marks credited (`x.m`), `out = {marks, pts, dead}` |
 | baseball | `runs` | `innings[]`, `out = {runs}` |
 | aroundTheClock | `targetsHit` | `out = {hit, tgt}` |
-| killer | `livesRemaining`, `isKiller` | `events[]` (`killer`, `hit`, `self`, `elim`), `out = {l, k, ev}` |
+| killer | `livesRemaining`, `isKiller` | `events[]` (`killer`, `hit`, `self`, `heal`, `elim`), `out = {l, k, ev}`; the rule set is `config.hits` (`three` or `doubles`; missing means doubles), and `out.m` counts hits toward killer in `three` |
 | shanghai | `totalScore`, `roundScores[]`, `shanghai` | `out = {s, sh}` |
 | halveit | `finalScore`, `halves` | `roundScores[]` (0 when halved), `out = {s, halved, sc}` |
 | gotcha | `finalScore`, `resetsDealt`, `resetsReceived` | `events[]` (`reset`), `out = {k, s, sc, reset[]}` |
