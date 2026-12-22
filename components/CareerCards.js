@@ -182,15 +182,21 @@ function SimpleCard({ title, c, items, children }) {
   );
 }
 
-// darts to become a killer, one tile per rule set played, with the record
-// under that rule set once there is more than one to tell apart
-function killerSpeedItems(byRule) {
-  const rules = Object.values(byRule);
-  if (rules.length === 1 && byRule.doubles) return [["Darts to killer", n1(byRule.doubles.avgDartsToKiller)]];
-  return rules.flatMap((r) => [
-    [`${r.name} wins`, `${r.wins} of ${r.games}`],
-    [`${r.name} darts to killer`, n1(r.avgDartsToKiller)],
-  ]);
+// one row per version of Killer played: its record and how quickly the
+// player becomes a killer, which only compares within a version
+function KillerVersions({ byRule }) {
+  return (
+    <div style={{ marginTop: 10 }}>
+      {Object.entries(byRule).map(([id, r]) => (
+        <div key={id} className="between" style={{ padding: "6px 0", borderTop: "1px solid var(--line)", gap: 10 }}>
+          <span>{r.name}</span>
+          <span className="subtle" style={{ textAlign: "right" }}>
+            won {r.wins} of {r.games}{r.avgDartsToKiller != null ? ` · killer in ${n1(r.avgDartsToKiller)} darts` : ""}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** Career cards for every game type the player has played. */
@@ -204,7 +210,8 @@ export default function CareerCards({ career }) {
       {c.baseball && <BaseballCard c={c.baseball} />}
       {c.aroundTheClock && <ClockCard c={c.aroundTheClock} />}
       {c.killer && (
-        <SimpleCard title="Killer" c={c.killer} items={[["Kills", c.killer.kills], ["Lives taken", c.killer.livesTaken], ["Lives lost", c.killer.livesLost], ...(c.killer.byRule.three ? [["Lives won back", c.killer.livesWonBack]] : []), ...(c.killer.byRule.doubles ? [["Self hits", c.killer.selfHits]] : []), ...killerSpeedItems(c.killer.byRule), ...(c.killer.byRule.doubles ? [["Double rate", pc(c.killer.doubleHitRate)]] : [])]}>
+        <SimpleCard title="Killer" c={c.killer} items={[["Kills", c.killer.kills], ["Lives taken", c.killer.livesTaken], ["Lives lost", c.killer.livesLost], ...(Object.keys(c.killer.byRule).some((id) => id !== "doubles") ? [["Lives added", c.killer.livesAdded]] : []), ...(c.killer.byRule.bullseye ? [["Lost to the bull", c.killer.livesLostToBull]] : []), ...(c.killer.byRule.doubles ? [["Self hits", c.killer.selfHits]] : []), ...(c.killer.byRule.doubles ? [["Double rate", pc(c.killer.doubleHitRate)]] : [])]}>
+          <KillerVersions byRule={c.killer.byRule} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "0 16px" }}>
           {[
             ...Object.entries(c.killer.byRule).map(([id, r]) => [id, `Darts to become a killer by game · ${r.name} (fewer is better)`, "var(--accent)", c.killer.series.dartsToKiller[id]]),

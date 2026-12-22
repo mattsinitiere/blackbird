@@ -89,16 +89,17 @@ export function BaseballNote() {
 export const KILLER_LIVES = [3, 5, 7];
 
 const KILLER_HELP = {
-  three: "Hit your own number 3 times to become a killer: a single is 1 hit, a double is 2, a triple is 3. Then any hit on an opponent's number takes one of their lives. Hitting your own number again wins back a life, up to the number you started with.",
+  progressive: "Hit your own number to add lives: a single adds 1, a double 2, a triple 3, with no maximum. Get 3 above your starting lives and you are a killer: hits on an opponent's number then take 1, 2 or 3 of their lives. Drop below your starting lives and you stop being a killer until you climb back.",
+  bullseye: "The same rules as Progressive Lives, plus a risk on the bull. A killer who hits the green bull loses half their lives, rounded down. The red bull puts them back to their starting lives, still a killer.",
   doubles: "Hit your own double to become a killer, then hit opponents' doubles to take their lives. Once you are a killer, your own double costs you a life.",
 };
 
 export function KillerOptions({ lives, setLives, hits, setHits }) {
   return (
     <div className="mt-12">
-      <div className="tag" style={{ marginBottom: 6 }}>Becoming a Killer</div>
+      <div className="tag" style={{ marginBottom: 6 }}>Version</div>
       <div className="row mb-12">
-        {Object.values(KILLER_RULES).map((r) => (
+        {Object.values(KILLER_RULES).filter((r) => !r.retired).map((r) => (
           <button key={r.id} type="button" className={`btn ${hits === r.id ? "btn-toggle-on" : ""}`} style={{ flex: 1 }} onClick={() => setHits(r.id)} aria-pressed={hits === r.id}>
             {r.name}
           </button>
