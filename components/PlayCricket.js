@@ -8,6 +8,7 @@ import { PlayerBadge, UndoIcon } from "./ui";
 import { botFor, playerLabel } from "@/lib/bots";
 import { pickCricketTarget, botThrow } from "@/lib/botStrategy";
 import { useBotTurn } from "@/lib/useBotTurn";
+import { botOnTheDay } from "@/lib/botForm";
 import { ALTER_EGO_ID, botFromConfig } from "@/lib/alterEgo";
 import { createRecorder, ensureRecorder, stamp, recordVisit, finishRecorder } from "@/lib/recorder";
 
@@ -187,10 +188,11 @@ export default function PlayCricket({ game, resume, onProgress, onFinish, onQuit
   // a bot at the oche throws three darts (misses count) then ends its turn
   // the Alter Ego is rebuilt from the profile frozen into the game when it
   // started (lib/alterEgo.js); it's never recomputed mid-game or on resume
-  const bot = cur === ALTER_EGO_ID ? botFromConfig(game.config?.alterEgo) : botFor(cur);
+  const bot = cur === ALTER_EGO_ID ? botFromConfig(game.config?.alterEgo) : botOnTheDay(botFor(cur), game.id);
   useBotTurn({
     active: !!bot && !celeb && !doneRef.current,
     key: `${turn}:${botThrows}`,
+    first: botThrows === 0,
     throwOne: () => {
       if (botThrows >= 3) {
         setBotThrows(0);
@@ -200,7 +202,9 @@ export default function PlayCricket({ game, resume, onProgress, onFinish, onQuit
       const target =
         pickCricketTarget({ variant, marks: state[cur].marks, others: players.filter((o) => o !== cur).map((o) => state[o].marks) }) ||
         { n: 20, mult: 3 };
-      const land = botThrow(bot, target);
+      // nerves show when one number is all that is left to close
+      const big = X01_TARGETS.filter((t) => state[cur].marks[t] < 3).length === 1;
+      const land = botThrow(bot, target, Math.random, { big });
       const t = land.n === 25 ? "B" : String(land.n);
       // off-target landings are recorded as misses with their real position
       addDart(X01_TARGETS.includes(t) ? t : "M", land.mult, land);

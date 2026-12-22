@@ -6,6 +6,7 @@ import { applyKillerDart, KILLER_CLIMB, killerRules, previewKillerVisit } from "
 import { botFor, playerLabel } from "@/lib/bots";
 import { pickKillerTarget, botThrow } from "@/lib/botStrategy";
 import { useBotTurn } from "@/lib/useBotTurn";
+import { botOnTheDay, turnMood } from "@/lib/botForm";
 import { createRecorder, ensureRecorder, stamp, recordVisit, recordEvent, finishRecorder, stripDarts } from "@/lib/recorder";
 
 export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit, castActive, playerColors }) {
@@ -125,14 +126,16 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
 
   // a bot at the oche throws at its own number until it is a killer, then
   // at the weakest opponent's; it stops early once nobody is left to hit
-  const bot = botFor(cur);
+  const bot = botOnTheDay(botFor(cur), game.id);
   useBotTurn({
     active: !!bot && !doneRef.current,
     key: `${turn}:${turnDarts.length}`,
+    first: turnDarts.length === 0,
     throwOne: () => {
-      const target = pickKillerTarget({ me: cur, players, numbers, lives: live.lives, killer: live.killer, hits: variant.id });
+      const target = pickKillerTarget({ me: cur, players, numbers, lives: live.lives, killer: live.killer, hits: variant.id, startLives, mood: turnMood(cur, game.id, turn) });
       if (!target) return endTurn();
-      const land = botThrow(bot, target);
+      const prey = players.find((u) => u !== cur && numbers[u] === target.n);
+      const land = botThrow(bot, target, Math.random, { big: !!prey && live.lives[prey] <= target.mult });
       addDart({ n: land.n, mult: land.mult });
     },
   });

@@ -9,6 +9,7 @@ import { pickX01Target, botThrow } from "@/lib/botStrategy";
 import { ALTER_EGO_ID, botFromConfig, throwForAlterEgo } from "@/lib/alterEgo";
 import { X01Hint } from "./StrategyHint";
 import { useBotTurn } from "@/lib/useBotTurn";
+import { botOnTheDay } from "@/lib/botForm";
 import { createRecorder, ensureRecorder, stamp, recordVisit, finishRecorder, stripDarts } from "@/lib/recorder";
 
 export default function PlayX01({ game, resume, onProgress, onFinish, onQuit, castActive, playerColors, hints = null, me = null }) {
@@ -195,13 +196,14 @@ export default function PlayX01({ game, resume, onProgress, onFinish, onQuit, ca
   // a bot at the oche throws by itself through addDart, one dart at a time
   // Alter Ego's profile was frozen into the game config when it started
   // (lib/alterEgo.js); it's never recomputed mid-game or on resume
-  const bot = cur === ALTER_EGO_ID ? botFromConfig(config.alterEgo) : botFor(cur);
+  const bot = cur === ALTER_EGO_ID ? botFromConfig(config.alterEgo) : botOnTheDay(botFor(cur), game.id);
   useBotTurn({
     active: !!bot && !doneRef.current,
     key: `${turn}:${turnDarts.length}:${legHistory.length}`,
+    first: turnDarts.length === 0,
     throwOne: () => {
       const target = pickX01Target({ remaining, doubleOut: !!config.doubleOut, checkout: bot.checkout });
-      const land = bot.id === ALTER_EGO_ID ? throwForAlterEgo(bot, target, remaining, !!config.doubleOut) : botThrow(bot, target);
+      const land = bot.id === ALTER_EGO_ID ? throwForAlterEgo(bot, target, remaining, !!config.doubleOut) : botThrow(bot, target, Math.random, { big: target.n * target.mult === remaining });
       addDart({ n: land.n, mult: land.mult });
     },
   });

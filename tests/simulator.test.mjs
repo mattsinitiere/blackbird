@@ -37,7 +37,7 @@ test("zero error lands exactly on the aim point", () => {
   assert.equal(d.mult, 3);
 });
 
-test("every bot's sigma reproduces its nominal 3-dart average at T20 (Monte Carlo)", () => {
+test("every bot's sigma reproduces its T20 average (Monte Carlo)", () => {
   const aim = aimPoint(20, 3);
   for (const bot of BOTS) {
     const rng = mulberry32(1234);
@@ -45,7 +45,7 @@ test("every bot's sigma reproduces its nominal 3-dart average at T20 (Monte Carl
     let sum = 0;
     for (let i = 0; i < N; i++) sum += value(throwAt(aim, bot.sigma, rng));
     const avg = (sum / N) * 3;
-    assert.ok(Math.abs(avg - bot.avg) <= 3, `${bot.name}: simulated ${avg.toFixed(1)} vs nominal ${bot.avg}`);
+    assert.ok(Math.abs(avg - bot.t20) <= 3, `${bot.name}: simulated ${avg.toFixed(1)} vs nominal ${bot.t20}`);
   }
 });
 
