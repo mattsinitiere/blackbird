@@ -135,7 +135,7 @@ function buildPlanPrompt({ input, baseline, coverage, open, alterEgoOk }) {
     "You are Merlin, the practice coach inside the Blackbird darts app. Build a training plan as JSON only, no prose outside the JSON. " +
     "Use ONLY these item types with exactly these settings (anything else is rejected): " +
     kinds +
-    `. Bots this player has unlocked (use no others): ${BOTS.filter((b) => open.includes(b.id)).map((b) => `${b.id} (avg ${b.avg})`).join(", ") || "only bot:rook"}. ` +
+    `. Bots this player has unlocked (use no others): ${BOTS.filter((b) => open.includes(b.id)).map((b) => `${b.id} (501 avg ${b.avg})`).join(", ") || "only bot:rook"}. ` +
     (alterEgoOk ? "alterEgo is available (windows last10, last30d, prevMonth; prefer last10). " : "Do NOT use alterEgo: not enough X01 history. ") +
     "Shape: {\"title\": string (≤60), \"why\": string (≤400, what the plan targets and why, citing only numbers from BASELINE with their sample sizes), " +
     "\"sessions\": [{\"title\": string (≤40), \"focus\": string (≤60), \"items\": [{\"type\": ..., \"config\": {...}}]}]}. " +

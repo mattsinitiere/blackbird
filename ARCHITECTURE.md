@@ -153,6 +153,7 @@ lib/
                           botLadder, computePractice
   bots.js                 bot roster: sigma (mm), checkout knowledge, colours
   botStrategy.js          per-game aim selection + botThrow
+  botForm.js              good and bad days, turn mood, throwing rhythm
   board.js                dartboard geometry in mm (segmentAt, aimPoint)
   simulator.js            Gaussian landing error, seeded rng
   useBotTurn.js           hook that fires a bot's next dart on a timer
@@ -419,8 +420,8 @@ in the scoreboard during play and on the TV.
 A bot is a player id with the `bot:` prefix (`lib/bots.js`), so it rides
 through `players`, `perPlayer`, the turn cursor and the cast payload like
 anyone else; `PlayerBadge` and the summaries render it by name. When the
-current player is a bot, `lib/useBotTurn.js` fires one throw after 0.75 s
-each time the visit key (turn + darts thrown) changes. The throw picks a
+current player is a bot, `lib/useBotTurn.js` fires one throw after a
+short, uneven pause (longer before the first dart of a visit) each time the visit key (turn + darts thrown) changes. The throw picks a
 target (`lib/botStrategy.js`: the out-chart in X01 with a per-bot chance
 of "not knowing" the setup shot, the highest open number then scoring
 numbers in cricket, the inning's triple in baseball), samples a landing
@@ -429,8 +430,11 @@ with the bot's `sigma` through the real board geometry
 `addDart`, so busts, checkouts, legs, undo snapshots and the TV cast all
 behave exactly as for a person. The keypad is locked while the bot
 throws. Each bot's `sigma` was fitted so aiming at T20 reproduces its
-nominal 3-dart average; `tests/simulator.test.mjs` re-checks that by
-Monte Carlo. The ladder (`botLadder`) is derived from practice rows: a
+`t20` average; `tests/simulator.test.mjs` re-checks that by
+Monte Carlo. The average shown to players is the bot's whole-leg 501
+average. `lib/botForm.js` gives each bot a good or bad day, seeded by the
+game id so a refresh never re-rolls it, and `nerves` widens the scatter on
+darts that can settle the game. Alter Ego gets neither. The ladder (`botLadder`) is derived from practice rows: a
 bot unlocks once the one below it has been beaten.
 
 ### Baseball (`PlayBaseball.js`)

@@ -73,7 +73,7 @@ export default function BotSetup({ me, ladder, initial = null, onStart, back }) 
         <div className="bot-hero-text">
           <div className="bot-hero-name">{bot.name}</div>
           <div className="bot-hero-meta">
-            Level {bot.level} · {bot.avg} average
+            Level {bot.level} · {bot.avg} average in 501
           </div>
           <p className="bot-hero-quote">&ldquo;{bot.blurb}&rdquo;</p>
           <div className="bot-hero-record">
