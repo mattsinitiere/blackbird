@@ -104,7 +104,7 @@ export default function Setup({ players, onStart, back, me, playerColors, initia
   const [shanghaiMode, setShanghaiMode] = useState("beginner");
   const [gotchaTarget, setGotchaTarget] = useState(301);
   const [killerLives, setKillerLives] = useState(3);
-  const [killerHits, setKillerHits] = useState("three");
+  const [killerHits, setKillerHits] = useState("progressive");
   const [checkoutCount, setCheckoutCount] = useState([5, 10, 20].includes(cfg.count) ? cfg.count : 10);
   const [scoringTarget, setScoringTarget] = useState(SCORING_TARGETS.includes(cfg.target) ? cfg.target : 20);
   const [scoringTurns, setScoringTurns] = useState(SCORING_TURNS.includes(cfg.turns) ? cfg.turns : 10);

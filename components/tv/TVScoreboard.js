@@ -221,6 +221,11 @@ function TVGeneric({ game, snapshot, title }) {
             <div key={u} className={`tv-x01-card ${active ? "active" : ""}`}>
               <div className="tv-x01-name"><PlayerBadge username={u} size={24} /></div>
               <div className="tv-x01-score">{scoreKey(u)}</div>
+              {game.gameType === "killer" && (
+                <div className="tv-x01-sub">
+                  #{game.config?.numbers?.[u]}{state.lives?.[u] <= 0 ? " · out" : state.killer?.[u] ? " · KILLER" : ""}
+                </div>
+              )}
             </div>
           );
         })}

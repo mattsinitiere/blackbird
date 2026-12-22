@@ -30,7 +30,7 @@ export default function BotSetup({ me, ladder, initial = null, onStart, back }) 
   const [legs, setLegs] = useState(1);
   const [variant, setVariant] = useState("standard");
   const [killerLives, setKillerLives] = useState(3);
-  const [killerHits, setKillerHits] = useState("three");
+  const [killerHits, setKillerHits] = useState("progressive");
   const [meFirst, setMeFirst] = useState(true);
   // "Play Magpie" right after the win that unlocked her can arrive before
   // the saved game refreshes the ladder: select her once she opens, unless

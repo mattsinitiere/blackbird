@@ -79,11 +79,11 @@ set request.jwt.claim.sub = 'b1000000-0000-0000-0000-0000000000b1';
 do $$
 declare r jsonb;
 begin
-  r := record_game('{"game_id":"11111111-0000-0000-0000-000000000009","game_type":"killer","config":{"lives":3,"hits":"three","numbers":{"Ben":4,"Amy":9,"Eve":17}},"players":["Ben","Amy","Eve"],"winner":"Eve","stats":{}}');
+  r := record_game('{"game_id":"11111111-0000-0000-0000-000000000009","game_type":"killer","config":{"lives":3,"hits":"progressive","numbers":{"Ben":4,"Amy":9,"Eve":17}},"players":["Ben","Amy","Eve"],"winner":"Eve","stats":{}}');
   assert r->>'ranked' = 'true', 'ranked';
   -- Eve 1000 v Ben 988, then v Amy 1012 (lib/stats.js gives 1024, 976, 1000)
   assert (r->'elo'->>'Eve')::int = 1024 and (r->'elo'->>'Ben')::int = 976 and (r->'elo'->>'Amy')::int = 1000, 'three-way elo: ' || r::text;
   -- the Killer rule set is stored with the game, on the caller's row
-  assert (select config->>'hits' from game_results where game_id = '11111111-0000-0000-0000-000000000009' and username = 'Ben') = 'three', 'killer rule set stored';
+  assert (select config->>'hits' from game_results where game_id = '11111111-0000-0000-0000-000000000009' and username = 'Ben') = 'progressive', 'killer rule set stored';
 end $$;
 reset role;

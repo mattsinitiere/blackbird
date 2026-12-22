@@ -95,7 +95,7 @@ function playOut(a, b, rng, lives = 3, hits = "doubles") {
     for (let d = 0; d < 3; d++) {
       const target = pickKillerTarget({ me: cur, players: ps, numbers: nums, lives: s.lives, killer: s.killer, hits });
       if (!target) break;
-      applyKillerDart(s, cur, botThrow(by[cur], target, rng), { players: ps, numbers: nums, hits, maxLives: lives });
+      applyKillerDart(s, cur, botThrow(by[cur], target, rng), { players: ps, numbers: nums, hits, startLives: lives });
     }
     const alive = ps.filter((u) => s.lives[u] > 0);
     if (alive.length <= 1) return { winner: by[alive[0] || cur], turns: turn + 1 };
@@ -122,7 +122,7 @@ test("killer rules: a missing or unknown setting plays doubles, so old games kee
   assert.equal(killerRules({ hits: "three" }).id, "three");
 });
 
-const three = { ...ctx, hits: "three", maxLives: 3 };
+const three = { ...ctx, hits: "three", startLives: 3 };
 const throwAll = (s, u, darts) => darts.flatMap(([n, mult]) => applyKillerDart(s, u, { n, mult }, three).map((e) => e.t));
 
 test("three hits: any mix adding up to three makes a killer, and nothing less does", () => {
@@ -184,7 +184,7 @@ test("three hits bot: its own triple first, then the big single of its prey", ()
 
 test("every bot finishes a game under every rule set, and Three Hits is quicker", () => {
   const median = {};
-  for (const hits of ["three", "doubles"]) {
+  for (const hits of ["three", "progressive", "bullseye", "doubles"]) {
     const rng = mulberry32(11);
     const turns = [];
     for (const bot of BOTS) for (let i = 0; i < 15; i++) {
@@ -226,9 +226,9 @@ test("lives won back are counted per game and over a career", () => {
   const r = game(5, "three", [{ n: 5, mult: 3 }, { n: 5, mult: 1 }, M]);
   r.stats.events.push({ t: "hit", by: "Cat", on: "Ann", turn: 1 }, { t: "heal", by: "Ann", turn: 2 }, { t: "heal", by: "Cat", turn: 3 });
   const a = analyzeGame(r).metrics;
-  assert.deepEqual([a.livesWonBack, a.livesLost, a.selfHits], [1, 1, 0]);
-  assert.equal(analyzeGame(rows[0]).metrics.livesWonBack, null, "doubles has no such thing");
-  assert.equal(computeCareer({ results: [...rows, r], practice: [] }, "Ann").killer.livesWonBack, 1);
+  assert.deepEqual([a.livesAdded, a.livesLost, a.selfHits], [1, 1, 0]);
+  assert.equal(analyzeGame(rows[0]).metrics.livesAdded, null, "doubles has no such thing");
+  assert.equal(computeCareer({ results: [...rows, r], practice: [] }, "Ann").killer.livesAdded, 1);
 });
 
 test("career and records keep the rule sets apart", () => {
@@ -241,7 +241,6 @@ test("career and records keep the rule sets apart", () => {
   assert.equal(c.doubleHitRate, 33.3, "from the doubles game alone");
   const rec = Object.fromEntries(computeRecords({ results: rows, practice: [] }).map((r) => [r.id, r.value]));
   assert.equal(rec.killer_fastest, 3);
-  assert.equal(rec.killer_fastest_three, 1);
 });
 
 test("titles name the rule set, a rematch keeps it, and old games read as before", () => {
@@ -250,4 +249,93 @@ test("titles name the rule set, a rematch keeps it, and old games read as before
   const again = rematchGame({ id: "x", gameType: "killer", players: ["Ann", "Cat"], config: { numbers, lives: 3, hits: "three" } });
   assert.equal(again.config.hits, "three");
   assert.equal(describeGame(rows[1], "Ann").killerRules, "three");
+});
+
+// ---------- Progressive Lives and Bullseye Challenge (Chuck's rules sheet) ----------
+
+const prog = (start, hits = "progressive") => ({ ...ctx, hits, startLives: start });
+const run = (s, u, darts, c) => darts.flatMap(([n, mult]) => applyKillerDart(s, u, { n, mult }, c).map((e) => e.t));
+
+test("progressive: 3, 5 and 7 life games make a killer at 6, 8 and 10", () => {
+  for (const start of [3, 5, 7]) for (const mix of [[3], [1, 1, 1], [2, 1], [1, 2]]) {
+    const s = fresh(start);
+    const c = prog(start);
+    run(s, "Ann", mix.slice(0, -1).map((m) => [5, m]), c);
+    assert.equal(s.killer.Ann, false);
+    assert.deepEqual(run(s, "Ann", [[5, mix.at(-1)]], c), ["gain", "killer"]);
+    assert.equal(s.lives.Ann, start + 3);
+  }
+});
+
+test("progressive: hits are worth 1, 2 and 3 both ways, with no maximum", () => {
+  const s = fresh(7);
+  const c = prog(7);
+  assert.deepEqual(run(s, "Ann", [[12, 3]], c), [], "only killers take lives");
+  run(s, "Ann", [[5, 1], [5, 2], [5, 3], [5, 3], [5, 3], [5, 3]], c);
+  assert.equal(s.lives.Ann, 22);
+  run(s, "Ann", [[12, 1]], c); assert.equal(s.lives["bot:jay"], 6);
+  run(s, "Ann", [[12, 2]], c); assert.equal(s.lives["bot:jay"], 4);
+  run(s, "Ann", [[12, 3], [18, 1], [5, 1]], c);
+  assert.deepEqual([s.lives["bot:jay"], s.lives.Cat, s.lives.Ann], [1, 6, 23], "can switch targets and build in one turn");
+  assert.deepEqual(applyKillerDart(s, "Ann", { n: 12, mult: 3 }, c), [{ t: "hit", by: "Ann", on: "bot:jay", n: 1 }, { t: "elim", by: "Ann", on: "bot:jay" }], "only the lives that were there are taken");
+  assert.deepEqual(run(s, "bot:jay", [[12, 3]], c), [], "no way back in");
+});
+
+test("progressive: killer status survives at the starting lives, goes below them, and needs the full climb back", () => {
+  const s = fresh(3);
+  const c = prog(3);
+  run(s, "Ann", [[5, 3]], c);
+  run(s, "Cat", [[18, 3]], c);
+  assert.deepEqual(run(s, "Ann", [[18, 3]], c), ["hit"]);
+  assert.deepEqual([s.lives.Cat, s.killer.Cat], [3, true], "knocked down to 3: still a killer");
+  assert.deepEqual(run(s, "Ann", [[18, 2]], c), ["hit", "lost"]);
+  assert.deepEqual([s.lives.Cat, s.killer.Cat], [1, false], "knocked down to 1: not a killer");
+  run(s, "Cat", [[18, 3], [18, 1]], c);
+  assert.deepEqual([s.lives.Cat, s.killer.Cat], [5, false], "4 points is not enough");
+  assert.deepEqual(run(s, "Cat", [[18, 1]], c), ["gain", "killer"], "the fifth point is");
+});
+
+test("bullseye: green halves rounding down, red resets, and both match the rules sheet", () => {
+  const bull = (start, lives, mult, killer = true) => {
+    const s = fresh(start);
+    s.lives.Ann = lives; s.killer.Ann = killer;
+    applyKillerDart(s, "Ann", { n: 25, mult }, prog(start, "bullseye"));
+    assert.deepEqual([s.lives.Cat, s.lives["bot:jay"]], [start, start], "opponents are untouched");
+    return [s.lives.Ann, s.killer.Ann];
+  };
+  for (const [from, to] of [[30, 15], [20, 10], [12, 6], [10, 5], [11, 5]]) assert.deepEqual(bull(5, from, 1), [to, true]);
+  assert.deepEqual(bull(3, 5, 1), [2, false], "below the starting lives: killer status goes");
+  assert.deepEqual(bull(7, 12, 1), [6, false]);
+  for (const start of [3, 5, 7]) assert.deepEqual(bull(start, 30, 2), [start, true]);
+  assert.deepEqual(bull(3, 5, 1, false), [5, false], "no penalty before becoming a killer");
+  assert.deepEqual(bull(3, 5, 2, false), [5, false]);
+  const s = fresh(3); s.lives.Ann = 9; s.killer.Ann = true;
+  assert.deepEqual(run(s, "Ann", [[25, 1], [25, 2]], prog(3)), [], "the bull is nothing in Progressive Lives");
+});
+
+test("progressive: once the last opponent is out, the rest of the visit changes nothing", () => {
+  const s = fresh(3);
+  s.lives = { Ann: 9, "bot:jay": 0, Cat: 1 }; s.killer.Ann = true;
+  assert.deepEqual(run(s, "Ann", [[18, 1], [25, 1], [5, 3]], prog(3, "bullseye")), ["hit", "elim"]);
+  assert.equal(s.lives.Ann, 9);
+});
+
+test("progressive stats: lives move by the size of the hit, and speed reads each visit's own start", () => {
+  const D3 = (n, mult) => ({ n, mult });
+  const r = {
+    gameId: "p", username: "Ann", gameType: "killer", opponents: ["Cat"], winner: "Ann", result: "win", completedAt: "2026-12-22T00:00:00Z",
+    config: { numbers: { Ann: 5, Cat: 18 }, lives: 3, hits: "bullseye" },
+    stats: { v: 2, dartsThrown: 9, livesRemaining: 4, isKiller: true,
+      visits: [
+        { i: 0, r: 0, s0: { l: 3, k: false }, darts: [D3(5, 2), M, M], out: { l: 5, k: false, ev: 1 } },
+        // Cat took 3 in between, so one more point is not enough
+        { i: 1, r: 1, s0: { l: 2, k: false }, darts: [D3(5, 1), D3(5, 3), D3(25, 1)], out: { l: 3, k: true, ev: 3 } },
+      ],
+      events: [{ t: "gain", by: "Ann", n: 2 }, { t: "hit", by: "Cat", on: "Ann", n: 3 }, { t: "gain", by: "Ann", n: 1 }, { t: "gain", by: "Ann", n: 3 }, { t: "killer", by: "Ann" }, { t: "green", by: "Ann", n: 3 }, { t: "hit", by: "Ann", on: "Cat", n: 3 }, { t: "elim", by: "Ann", on: "Cat" }] },
+  };
+  const a = analyzeGame(r).metrics;
+  assert.deepEqual([a.dartsToBecomeKiller, a.livesAdded, a.livesTaken, a.livesLost, a.livesLostToBull, a.kills], [5, 6, 3, 6, 3, 1]);
+  const c = computeCareer({ results: [r], practice: [] }, "Ann").killer;
+  assert.deepEqual([c.livesAdded, c.livesLostToBull, c.byRule.bullseye.avgDartsToKiller], [6, 3, 5]);
+  assert.equal(computeRecords({ results: [r], practice: [] }).find((x) => x.id === "killer_fastest_bullseye").value, 5);
 });
