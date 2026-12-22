@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import DartBoard from "./DartBoard";
 import { dartLabel } from "@/lib/darts";
 import { PlayerBadge, UndoIcon } from "./ui";
-import { applyKillerDart, previewKillerVisit } from "@/lib/killer";
+import { applyKillerDart, killerRules, previewKillerVisit } from "@/lib/killer";
 import { botFor, playerLabel } from "@/lib/bots";
 import { pickKillerTarget, botThrow } from "@/lib/botStrategy";
 import { useBotTurn } from "@/lib/useBotTurn";
@@ -16,6 +16,7 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
   const blank = () => ({
     lives: players.reduce((o, u) => ((o[u] = startLives), o), {}),
     killer: players.reduce((o, u) => ((o[u] = false), o), {}),
+    marks: players.reduce((o, u) => ((o[u] = 0), o), {}), // hits on their own number so far
     darts: players.reduce((o, u) => ((o[u] = 0), o), {}),
     log: players.reduce((o, u) => ((o[u] = []), o), {}),
     rec: createRecorder({ players, startedAt: game.startedAt }),
@@ -27,7 +28,8 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
   const [mult, setMult] = useState(() => resume?.mult ?? 1);
   const [history, setHistory] = useState(() => resume?.history ?? []);
   const doneRef = useRef(false);
-  const rules = { players, numbers };
+  const variant = killerRules(config);
+  const rules = { players, numbers, hits: variant.id, maxLives: startLives };
 
   useEffect(() => {
     onProgress && onProgress({ s, turn, turnDarts, mult, history });
@@ -65,7 +67,7 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
         ev++;
       }
     }
-    recordVisit(ns.rec, cur, { r: Math.floor(turn / players.length), s0, darts, out: { l: ns.lives[cur], k: ns.killer[cur], ev } });
+    recordVisit(ns.rec, cur, { r: Math.floor(turn / players.length), s0, darts, out: { l: ns.lives[cur], k: ns.killer[cur], ev, ...(variant.need > 1 ? { m: ns.marks[cur] || 0 } : {}) } });
 
     setTurnDarts([]);
     setMult(1);
@@ -122,14 +124,14 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
   // know what the darts already thrown this turn have done
   const live = previewKillerVisit(s, cur, turnDarts, rules);
 
-  // a bot at the oche throws at its own double until it is a killer, then
+  // a bot at the oche throws at its own number until it is a killer, then
   // at the weakest opponent's; it stops early once nobody is left to hit
   const bot = botFor(cur);
   useBotTurn({
     active: !!bot && !doneRef.current,
     key: `${turn}:${turnDarts.length}`,
     throwOne: () => {
-      const target = pickKillerTarget({ me: cur, players, numbers, lives: live.lives, killer: live.killer });
+      const target = pickKillerTarget({ me: cur, players, numbers, lives: live.lives, killer: live.killer, hits: variant.id });
       if (!target) return endTurn();
       const land = botThrow(bot, target);
       addDart({ n: land.n, mult: land.mult });
@@ -146,7 +148,7 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
     <div className="fade">
       <div className="between mb-12">
         <div className="display" style={{ fontSize: "calc(17px * var(--fs))" }}>
-          Killer
+          Killer · {variant.name}
         </div>
         <button className="btn btn-danger" style={{ padding: "7px 12px" }} onClick={onQuit}>
           Quit
@@ -185,7 +187,7 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
                     className="tag"
                     style={{ color: s.killer[u] ? "var(--red)" : "var(--muted)", fontWeight: 600 }}
                   >
-                    {s.killer[u] ? "KILLER" : "not killer"}
+                    {s.killer[u] ? "KILLER" : variant.need > 1 ? `${s.marks?.[u] || 0} of ${variant.need} hits` : "not killer"}
                   </span>
                 </div>
                 <div
@@ -212,7 +214,7 @@ export default function PlayKiller({ game, resume, onProgress, onFinish, onQuit,
       <div className="card">
         <div className="between" style={{ marginBottom: 8 }}>
           <span className="tag">
-            {playerLabel(cur)} — {live.killer[cur] ? "killer" : "become a killer (D" + numbers[cur] + ")"}
+            {playerLabel(cur)} — {live.killer[cur] ? (variant.ownNumber === "heal" && live.lives[cur] < startLives ? `killer · hit ${numbers[cur]} to win back a life` : "killer") : variant.need > 1 ? `hit ${numbers[cur]} to become a killer (${live.marks[cur] || 0} of ${variant.need})` : `become a killer (D${numbers[cur]})`}
             {castActive ? ` · #${numbers[cur]}` : ""}
             {bot ? " · throwing…" : ""}
           </span>

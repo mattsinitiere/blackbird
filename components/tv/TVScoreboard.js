@@ -1,4 +1,5 @@
 import { X01_TARGETS, BASEBALL_INNINGS } from "@/lib/constants";
+import { killerRules } from "@/lib/killer";
 import { dartValue, markSymbol } from "@/lib/darts";
 import DartBoard from "@/components/DartBoard";
 import { PlayerBadge } from "@/components/ui";
@@ -15,7 +16,7 @@ export default function TVScoreboard({ game, snapshot }) {
   if (game.gameType === "x01") return <TVX01 game={game} snapshot={snapshot} />;
   if (game.gameType === "baseball") return <TVBaseball game={game} snapshot={snapshot} />;
   if (game.gameType === "aroundTheClock") return <TVGeneric game={game} snapshot={snapshot} title="Around the Clock" />;
-  if (game.gameType === "killer") return <TVGeneric game={game} snapshot={snapshot} title="Killer" />;
+  if (game.gameType === "killer") return <TVGeneric game={game} snapshot={snapshot} title={`Killer · ${killerRules(game.config).name}`} />;
   if (game.gameType === "shanghai") return <TVGeneric game={game} snapshot={snapshot} title="Shanghai" />;
   if (game.gameType === "halveit") return <TVGeneric game={game} snapshot={snapshot} title="Halve It" />;
   if (game.gameType === "gotcha") return <TVGeneric game={game} snapshot={snapshot} title="Gotcha" />;

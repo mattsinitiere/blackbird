@@ -182,6 +182,17 @@ function SimpleCard({ title, c, items, children }) {
   );
 }
 
+// darts to become a killer, one tile per rule set played, with the record
+// under that rule set once there is more than one to tell apart
+function killerSpeedItems(byRule) {
+  const rules = Object.values(byRule);
+  if (rules.length === 1 && byRule.doubles) return [["Darts to killer", n1(byRule.doubles.avgDartsToKiller)]];
+  return rules.flatMap((r) => [
+    [`${r.name} wins`, `${r.wins} of ${r.games}`],
+    [`${r.name} darts to killer`, n1(r.avgDartsToKiller)],
+  ]);
+}
+
 /** Career cards for every game type the player has played. */
 export default function CareerCards({ career }) {
   if (!career) return null;
@@ -193,17 +204,17 @@ export default function CareerCards({ career }) {
       {c.baseball && <BaseballCard c={c.baseball} />}
       {c.aroundTheClock && <ClockCard c={c.aroundTheClock} />}
       {c.killer && (
-        <SimpleCard title="Killer" c={c.killer} items={[["Kills", c.killer.kills], ["Lives taken", c.killer.livesTaken], ["Lives lost", c.killer.livesLost], ["Self hits", c.killer.selfHits], ["Darts to killer", n1(c.killer.avgDartsToKiller)], ["Double rate", pc(c.killer.doubleHitRate)]]}>
+        <SimpleCard title="Killer" c={c.killer} items={[["Kills", c.killer.kills], ["Lives taken", c.killer.livesTaken], ["Lives lost", c.killer.livesLost], ...(c.killer.byRule.three ? [["Lives won back", c.killer.livesWonBack]] : []), ...(c.killer.byRule.doubles ? [["Self hits", c.killer.selfHits]] : []), ...killerSpeedItems(c.killer.byRule), ...(c.killer.byRule.doubles ? [["Double rate", pc(c.killer.doubleHitRate)]] : [])]}>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "0 16px" }}>
           {[
-            ["dartsToKiller", "Darts to become a killer by game (fewer is better)", "var(--accent)"],
-            ["livesLeft", "Lives left by game", "var(--live)"],
-            ["kills", "Kills by game", "var(--red)"],
-          ].map(([key, title, color]) =>
-            c.killer.series?.[key]?.length > 1 ? (
+            ...Object.entries(c.killer.byRule).map(([id, r]) => [id, `Darts to become a killer by game · ${r.name} (fewer is better)`, "var(--accent)", c.killer.series.dartsToKiller[id]]),
+            ["livesLeft", "Lives left by game", "var(--live)", c.killer.series.livesLeft],
+            ["kills", "Kills by game", "var(--red)", c.killer.series.kills],
+          ].map(([key, title, color, data]) =>
+            data?.length > 1 ? (
               <div key={key} style={{ marginTop: 10 }}>
                 <div className="tag" style={{ marginBottom: 4 }}>{title}</div>
-                <LineChart data={c.killer.series[key]} color={color} />
+                <LineChart data={data} color={color} />
               </div>
             ) : null
           )}

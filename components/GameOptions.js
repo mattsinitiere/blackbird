@@ -1,4 +1,5 @@
 import { CRICKET_VARIANTS } from "@/lib/constants";
+import { KILLER_RULES } from "@/lib/killer";
 
 /**
  * Game options shared by the New Game screen and the Play a Bot screen, so
@@ -87,9 +88,22 @@ export function BaseballNote() {
 
 export const KILLER_LIVES = [3, 5, 7];
 
-export function KillerOptions({ lives, setLives }) {
+const KILLER_HELP = {
+  three: "Hit your own number 3 times to become a killer: a single is 1 hit, a double is 2, a triple is 3. Then any hit on an opponent's number takes one of their lives. Hitting your own number again wins back a life, up to the number you started with.",
+  doubles: "Hit your own double to become a killer, then hit opponents' doubles to take their lives. Once you are a killer, your own double costs you a life.",
+};
+
+export function KillerOptions({ lives, setLives, hits, setHits }) {
   return (
     <div className="mt-12">
+      <div className="tag" style={{ marginBottom: 6 }}>Becoming a Killer</div>
+      <div className="row mb-12">
+        {Object.values(KILLER_RULES).map((r) => (
+          <button key={r.id} type="button" className={`btn ${hits === r.id ? "btn-toggle-on" : ""}`} style={{ flex: 1 }} onClick={() => setHits(r.id)} aria-pressed={hits === r.id}>
+            {r.name}
+          </button>
+        ))}
+      </div>
       <div className="tag" style={{ marginBottom: 6 }}>Lives</div>
       <div className="row">
         {KILLER_LIVES.map((v) => (
@@ -99,8 +113,7 @@ export function KillerOptions({ lives, setLives }) {
         ))}
       </div>
       <p className="tag" style={{ marginTop: 8, textTransform: "none", letterSpacing: 0 }}>
-        Each player gets a random number. Hit your own double to become a killer,
-        then hit opponents&apos; doubles to take their lives. Last one standing wins.
+        Each player gets a random number. {KILLER_HELP[hits]} Last one standing wins.
       </p>
     </div>
   );

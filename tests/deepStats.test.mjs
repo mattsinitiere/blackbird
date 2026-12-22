@@ -187,7 +187,7 @@ test("killer career carries per-game trend series", () => {
   ], events: [{ t: "killer", by: "Ann", turn: 0 }, ...(lives ? [{ t: "elim", by: "Ann", on: "Bob", turn: 2 }] : [])] });
   const rows = [row("killer", "win", k(2, 0), { config: { numbers: { Ann: 5, Bob: 7 }, lives: 3 } }), row("killer", "loss", k(0, 1), { config: { numbers: { Ann: 5, Bob: 7 }, lives: 3 } })];
   const c = computeCareer({ results: rows, practice: [] }, "Ann").killer;
-  assert.deepEqual(c.series.dartsToKiller.map((p) => p.y), [1, 4]);
+  assert.deepEqual(c.series.dartsToKiller.doubles.map((p) => p.y), [1, 4]);
   assert.deepEqual(c.series.livesLeft.map((p) => p.y), [2, 0]);
   assert.deepEqual(c.series.kills.map((p) => p.y), [1, 0]);
 });

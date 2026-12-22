@@ -6,6 +6,7 @@ import { BackBar, PlayerBadge } from "./ui";
 import { LineChart, BarChart } from "./Charts";
 import { analyzeMatch } from "@/lib/gamestats";
 import { gameTitle } from "@/lib/summary";
+import { killerRules } from "@/lib/killer";
 import { dartLabel } from "@/lib/darts";
 import { clockLabel } from "@/lib/gamestats/clock";
 import { TTT_GRID } from "@/lib/gamestats/tictactoe";
@@ -42,7 +43,7 @@ function keyMetrics(gameType, a) {
     case "aroundTheClock":
       return [["Targets", `${m.targetsHit}/21`], ["Darts", a.totals.dartsThrown], ["Hit rate", pc(m.hitRate)], ["Hardest", m.hardestTarget ? `${m.hardestTarget.target} (${m.hardestTarget.darts}d)` : "—"]];
     case "killer":
-      return [["Lives left", m.livesRemaining ?? "—"], ["Killer", m.isKiller ? "yes" : "no"], ["Darts to killer", m.dartsToBecomeKiller ?? "—"], ["Kills", m.kills ?? "—"], ["Lives taken", m.livesTaken ?? "—"], ["Lives lost", m.livesLost ?? "—"]];
+      return [["Lives left", m.livesRemaining ?? "—"], ["Rules", killerRules({ hits: m.hits }).name], ["Killer", m.isKiller ? "yes" : "no"], ["Darts to killer", m.dartsToBecomeKiller ?? "—"], ["Kills", m.kills ?? "—"], ["Lives taken", m.livesTaken ?? "—"], ["Lives lost", m.livesLost ?? "—"], ...(m.livesWonBack != null ? [["Lives won back", m.livesWonBack]] : [])];
     case "shanghai":
       return [["Total", m.totalScore], ["Best round", m.bestRound ?? "—"], ["Hit rate", pc(m.hitRate)], ["Shanghai", m.shanghai ? "yes" : "no"]];
     case "halveit":
@@ -97,7 +98,7 @@ function outcomeText(gameType, v) {
     case "cricket": return `${o.marks ?? 0} marks${o.pts ? ` · +${o.pts}` : ""}${o.dead ? ` · ${o.dead} dead` : ""}`;
     case "baseball": return `${o.runs ?? 0} run${o.runs === 1 ? "" : "s"}`;
     case "aroundTheClock": return o.hit ? `+${o.hit} → ${o.tgt > 21 ? "done" : clockLabel(o.tgt)}` : "no hit";
-    case "killer": return `${o.k && !(v.s0 && v.s0.k) ? "became killer · " : ""}${o.l} ${o.l === 1 ? "life" : "lives"}${o.ev ? ` · ${o.ev} hit${o.ev === 1 ? "" : "s"}` : ""}`;
+    case "killer": return `${o.k && !(v.s0 && v.s0.k) ? "became killer · " : o.m != null && !o.k ? `${o.m} of 3 hits · ` : ""}${o.l} ${o.l === 1 ? "life" : "lives"}${o.ev ? ` · ${o.ev} hit${o.ev === 1 ? "" : "s"}` : ""}`;
     case "shanghai": return `+${o.s ?? 0}${o.sh ? " · Shanghai!" : ""}`;
     case "halveit": return o.halved ? `Halved → ${o.sc}` : `+${o.s} → ${o.sc}`;
     case "gotcha": return o.k === "bust" ? "Bust" : o.k === "win" ? "Gotcha!" : `+${o.s} → ${o.sc}${o.reset && o.reset.length ? ` · reset ${o.reset.join(", ")}` : ""}`;
